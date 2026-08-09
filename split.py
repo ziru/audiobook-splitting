@@ -27,7 +27,7 @@ import os
 from os import path
 
 MIN_SILENCE_DURATION_SEC = 1.5
-MAXIMUM_CHAPTER_HEADER_SEC = 2
+MAXIMUM_CHAPTER_HEADER_SEC = 5
 
 class Silence:
     # start and end are in seconds
@@ -40,9 +40,10 @@ class Silence:
         return self.end - self.start
 
     def __repr__(self):
-        return "{} - {}".format(
+        return "{} - {}, duration={}".format(
                 datetime.timedelta(seconds=round(self.start)),
-                datetime.timedelta(seconds=round(self.end)))
+                datetime.timedelta(seconds=round(self.end)),
+                datetime.timedelta(seconds=self.duration))
 
 class SilenceGroup:
     def __init__(self, silences):
@@ -61,6 +62,13 @@ class SilenceGroup:
     @property
     def duration(self):
         return self.end - self.start
+
+    def __repr__(self):
+        return "{} - {}, duration={}".format(
+                datetime.timedelta(seconds=round(self.start)),
+                datetime.timedelta(seconds=round(self.end)),
+                datetime.timedelta(seconds=self.duration))
+
 
 CHAPTER_PROP = re.compile("(?P<prop>.*?): (?P<val>.*)")
 
@@ -174,6 +182,7 @@ def group_silences(silences):
             silence_group = [silence]
     if silence_group:
         silence_groups.append(silence_group)
+    print(silence_groups)
     return silence_groups
 
 def load_chapters(fname, f):
@@ -229,6 +238,7 @@ if __name__ == "__main__":
                 group in group_silences(detect_silences(args.input))
                 if len(group) > 1 or
                 group[0].start < MAXIMUM_CHAPTER_HEADER_SEC]
+        print(silences)
         chapters = {}
         out_fname = chapter_file(args.input)
         if path.exists(out_fname):
@@ -238,7 +248,7 @@ if __name__ == "__main__":
                     chapters[chapter.start] = chapter
 
         # ZZZ init chapter starting value
-        chapter = 0   # TODO support override by command args
+        chapter = 1   # TODO support override by command args
 
         with open(out_fname, "w") as f:
             for group in silences:
